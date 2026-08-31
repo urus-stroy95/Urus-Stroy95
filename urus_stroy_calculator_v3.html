@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>УРУС-СТРОЙ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.app{max-width:520px;margin:auto;padding:18px 15px 36px}.logo{text-align:center;font-size:31px;font-weight:900}.b{color:#1769e0}.r{color:#e3262e}.sub{text-align:center;color:#6b7280;margin:4px 0 18px}
+.card{background:#fff;border-radius:19px;padding:18px;margin-bottom:14px;box-shadow:0 3px 16px rgba(0,0,0,.07)}
+h2{font-size:18px;margin:0 0 13px}label{display:block;font-size:14px;font-weight:700;margin:12px 0}
+input{display:block;width:100%;height:48px;margin-top:6px;padding:0 13px;border:1px solid #ccd2dc;border-radius:11px;font-size:18px;outline:none}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.month{height:46px;border:1px solid #ccd2dc;border-radius:11px;background:#fff;font-weight:800;font-size:14px}
+.month.sel{background:#1769e0;color:#fff;border-color:#1769e0}
+.result{background:#1769e0;color:#fff;border-radius:19px;padding:19px;margin-bottom:14px}.small{font-size:13px;opacity:.82}.total{font-size:36px;font-weight:900;margin:4px 0 17px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.box{background:rgba(255,255,255,.13);border-radius:13px;padding:12px}.val{font-size:19px;font-weight:850;margin-top:3px}.err{color:#d71920;font-weight:700;margin-top:10px;min-height:20px}.rules{font-size:13px;line-height:1.65;color:#667085}
+.share{width:100%;height:46px;border:0;border-radius:11px;background:#e3262e;color:white;font-size:16px;font-weight:800;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo"><span class="b">УРУС</span>-<span class="r">СТРОЙ</span></div>
+  <div class="sub">Калькулятор рассрочки</div>
+
+  <div class="card">
+    <label>Стоимость товара, ₽
+      <input id="price" inputmode="decimal" type="number" min="8000" step="100" value="26000">
+    </label>
+    <label>Первоначальный взнос, ₽
+      <input id="down" inputmode="decimal" type="number" min="0" step="100" value="0">
+    </label>
+
+    <h2>Срок рассрочки</h2>
+    <div class="months">
+      <button type="button" class="month" data-month="3">3 месяца</button>
+      <button type="button" class="month" data-month="4">4 месяца</button>
+      <button type="button" class="month sel" data-month="5">5 месяцев</button>
+      <button type="button" class="month" data-month="6">6 месяцев</button>
+    </div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div class="result">
+    <div class="small">Общая сумма к оплате</div>
+    <div id="total" class="total">32 500 ₽</div>
+    <div class="cols">
+      <div class="box"><div class="small">Платёж в месяц</div><div id="monthly" class="val">6 500 ₽</div></div>
+      <div class="box"><div class="small">Наценка</div><div id="rate" class="val">+25%</div></div>
+    </div>
+    <div id="first" class="small" style="margin-top:13px">Без первоначального взноса</div>
+  </div>
+
+  <div class="card">
+    <h2>Условия УРУС-СТРОЙ</h2>
+    <div class="rules">
+      До 20 000 ₽ · 3–4 месяца → <b>+40%</b><br>
+      До 20 000 ₽ · 5–6 месяцев → <b>+45%</b><br>
+      От 20 000 ₽ · 3–6 месяцев → <b>+25%</b><br>
+      Минимальная сумма товара — 8 000 ₽.
+    </div>
+    <button id="share" type="button" class="share">Поделиться расчётом</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var selectedMonths = 5;
+
+  function $(id){ return document.getElementById(id); }
+  function num(v){ return Math.max(0, parseFloat(String(v).replace(",", ".")) || 0); }
+  function rub(v){ return Math.round(v).toLocaleString("ru-RU") + " ₽"; }
+
+  function calculate(){
+    var price = num($("price").value);
+    var down = num($("down").value);
+
+    if(price < 8000){
+      $("err").textContent = "Минимальная сумма товара — 8 000 ₽.";
+      $("total").textContent = "—";
+      $("monthly").textContent = "—";
+      $("rate").textContent = "—";
+      return;
+    }
+
+    if(down > price){
+      down = price;
+      $("down").value = price;
+    }
+
+    var percent;
+    if(price < 20000){
+      percent = selectedMonths <= 4 ? 40 : 45;
+    }else{
+      percent = 25;
+    }
+
+    var balance = price - down;
+    var markup = balance * percent / 100;
+    var total = down + balance + markup;
+    var monthly = (balance + markup) / selectedMonths;
+
+    $("err").textContent = "";
+    $("total").textContent = rub(total);
+    $("monthly").textContent = rub(monthly);
+    $("rate").textContent = "+" + percent + "%";
+    $("first").textContent = down > 0 ? "Первоначальный взнос: " + rub(down) : "Без первоначального взноса";
+
+    var buttons = document.querySelectorAll(".month");
+    for(var i=0;i<buttons.length;i++){
+      var m = Number(buttons[i].getAttribute("data-month"));
+      buttons[i].classList.toggle("sel", m === selectedMonths);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest(".month");
+    if(btn){
+      selectedMonths = Number(btn.getAttribute("data-month"));
+      calculate();
+    }
+  });
+
+  $("price").addEventListener("input", calculate);
+  $("down").addEventListener("input", calculate);
+
+  $("share").addEventListener("click", async function(){
+    var text =
+      "УРУС-СТРОЙ\n" +
+      "Стоимость: " + rub(num($("price").value)) + "\n" +
+      "Взнос: " + rub(num($("down").value)) + "\n" +
+      "Срок: " + selectedMonths + " мес.\n" +
+      "К оплате: " + $("total").textContent + "\n" +
+      "Платёж в месяц: " + $("monthly").textContent;
+
+    if(navigator.share){
+      try{ await navigator.share({title:"Рассрочка УРУС-СТРОЙ",text:text}); }catch(e){}
+    }else{
+      try{
+        await navigator.clipboard.writeText(text);
+        this.textContent="Скопировано ✓";
+        var self=this;
+        setTimeout(function(){self.textContent="Поделиться расчётом"},1500);
+      }catch(e){}
+    }
+  });
+
+  calculate();
+})();
+</script>
+</body>
+</html>
